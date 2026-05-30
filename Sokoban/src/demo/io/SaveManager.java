@@ -1,11 +1,14 @@
 package demo.io;
 
 import demo.core.GameEngine;
+import demo.model.Position;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Teaching template version for save/load (15 pts section).
@@ -22,6 +25,7 @@ public final class SaveManager {
     }
 
     public static void save(Path path, GameEngine engine) throws IOException {
+
         // TODO[Save - 5 pts]:
         // Persist at least:
         // - level identity,
@@ -30,8 +34,33 @@ public final class SaveManager {
         // Use a clear text format that is easy to debug and parse.
         StringBuilder builder = new StringBuilder();
         builder.append(HEADER).append('\n');
-        builder.append("TODO_SAVE_FIELDS=LEVEL,PLAYER,BOXES,HISTORY").append('\n');
-        builder.append('\n');
+
+        //难度
+        builder.append("LEVEL=").append(engine.level().name()).append('\n');
+
+        //计步
+        builder.append("STEPS=").append(engine.steps()).append('\n');
+
+        //玩家位置（spaceId,x,y）
+        Position playerPos = engine.player();
+        builder.append("PLAYER=").append(playerPos.spaceId).append(",")
+                .append(playerPos.x).append(",")
+                .append(playerPos.y).append('\n');
+
+        //所有箱子位置
+        Map<String, Position> boxes = engine.boxPositions();
+        builder.append("BOX_COUNT=").append(boxes.size()).append('\n');
+        for (Map.Entry<String, Position> entry : boxes.entrySet()) {
+            Position boxPos = entry.getValue();
+            //格式:BOX_id=spaceId,x,y
+            builder.append("BOX_").append(entry.getKey()).append("=")
+                    .append(boxPos.spaceId).append(",")
+                    .append(boxPos.x).append(",")
+                    .append(boxPos.y).append('\n');
+        }
+
+        //历史移动轨迹 (Move History -> 转为 UUDDLRLR 纯字符流)
+        builder.append("HISTORY=").append(engine.historyAsString()).append('\n');
 
         Files.write(path, builder.toString().getBytes(StandardCharsets.UTF_8));
     }

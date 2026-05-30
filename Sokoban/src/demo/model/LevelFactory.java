@@ -28,19 +28,64 @@ public final class LevelFactory {
     }
 
     public static Level createMedium() {
-        // TODO[Difficulty - 3 pts]:
-        // Build a real medium level with progressive difficulty.
-        // Required factors: more obstacles and more boxes than Easy.
-        // Current template fallback reuses Easy so students can run the project first.
-        return createEasy();
+        DifficultyConfig config = new DifficultyConfig("medium");
+
+        // 增加内部墙壁数量（由Easy的2处增加至4处）
+        config.internalWalls = new int[][] {
+                {2, 2}, {2, 3}, {6, 2}, {6, 3}
+        };
+
+        // 普通箱子增加到3个（总箱子数变为4个）
+        // 选点均已避开玩家初始点(1,1)、递归箱(4,5)及上方墙壁，防止触发重叠异常
+        config.normalBoxPositions = new int[][] {
+                {4, 2}, {3, 3}, {6, 4}
+        };
+
+        // 对应规则：保证总箱子数 = 总存储点数。
+        // 内部存储点有2个，外部存储点2个
+        config.storageTiles = new int[][] {
+                {7, 4}, {7, 5}
+        };
+
+        // 递归箱内部存储点
+        config.innerStorageTiles = new int[][] {
+                {2, 0}, {4, 2}
+        };
+
+        // 设置主空间检查点位置
+        config.checkpoint = new int[] {8, 7};
+
+        return buildLevel(config);
     }
 
     public static Level createHard() {
-        // TODO[Difficulty - 3 pts]:
-        // Build a real hard level with the highest difficulty.
-        // Required factors: more obstacles and more boxes than Medium.
-        // Current template fallback reuses Easy so students can run the project first.
-        return createEasy();
+
+        DifficultyConfig config = new DifficultyConfig("hard");
+
+        //大幅增加内部墙壁，形成更狭窄的通道和障碍（共6处墙壁）
+        config.internalWalls = new int[][] {
+                {2, 2}, {2, 3}, {6, 2}, {6, 3}, {4, 7}, {5, 7}
+        };
+
+        // 递进点 2：普通箱子增加到 4 个
+        config.normalBoxPositions = new int[][] {
+                {4, 2}, {3, 3}, {6, 4}, {3, 6}
+        };
+
+        // 内部存储点有2个，外部存储点3个
+        config.storageTiles = new int[][] {
+                {7, 4}, {7, 5}, {7, 6}
+        };
+
+        // 维持原有的递归箱内部存储点配置
+        config.innerStorageTiles = new int[][] {
+                {2, 0}, {4, 2}
+        };
+
+        // 设置主空间检查点位置
+        config.checkpoint = new int[] {8, 7};
+
+        return buildLevel(config);
     }
 
     public static Level createByName(String name) {
