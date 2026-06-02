@@ -53,15 +53,53 @@ public class GameEngine {
         given a direction, attempt to move the player in that direction.
      */
     public boolean move(Direction direction) {
-        // TODO[Core Rule]: implement full movement logic:
+
+        //预测前进点
+        Position nextPlayerPos=player.move(direction);
+        Space currentSpace=level.getSpace(player.spaceId);
+
+        //碰撞检测（墙）
+        if (!currentSpace.inBounds(nextPlayerPos.x, nextPlayerPos.y) || currentSpace.isWall(nextPlayerPos.x, nextPlayerPos.y)) {
+            return false;
+        }
+        //推箱子
+        List<String> boxesToPush=new ArrayList<>();
+        Position checkPos=nextPlayerPos;//移动位置的箱子
+        String encounteredBoxedId=findBoxAt(checkPos);//移动方向检测
+
+        Position top=checkPos;//用来标记最前端箱子前端的位置
+
+        while(encounteredBoxedId!=null){
+            boxesToPush.add(encounteredBoxedId);//加箱子
+            checkPos=checkPos.move(direction);//向前
+            top=checkPos;
+            encounteredBoxedId=findBoxAt(checkPos);//检测箱子
+        }
+
+        if(!boxesToPush.isEmpty()){
+            Space targetSpace=level.getSpace(top.spaceId);
+            //判断能否移动
+            if(!targetSpace.inBounds(top.x, top.y)||targetSpace.isWall(top.x, top.y)){
+                return false;
+            }
+            //移动
+            for (int i = boxesToPush.size() - 1; i >= 0; i--) {
+                String bId = boxesToPush.get(i);
+                Position currentBoxPos = boxPositions.get(bId);
+                boxPositions.put(bId, currentBoxPos.move(direction));
+            }
+        }
+
+        // done TODO[Core Rule]: implement full movement logic:
         // 1) player movement to empty tile
         // 2) push one or multiple boxes
         Position before = player;
         Position target = resolveStep(before, direction);
-        if (target == null) {
+        if (target == null||target.equals(before)) {
             return false;
         }
-        player = target;
+
+        player = nextPlayerPos;
         steps++;
         history.add(direction);
         return true;
@@ -75,7 +113,11 @@ public class GameEngine {
         Space current = level.getSpace(from.spaceId);
         int nx = from.x + direction.dx;
         int ny = from.y + direction.dy;
-        // TODO[Wall Collision]: this teaching template currently allows walking through walls.
+        //if判断墙
+        if(current.isWall(nx, ny)|| !current.inBounds(nx,ny)){
+            return from;
+        }
+        // done TODO[Wall Collision]: this teaching template currently allows walking through walls.
         // Update this part so movement is blocked when target tile is a wall.
         return new Position(from.spaceId, nx, ny);
     }
@@ -111,15 +153,63 @@ public class GameEngine {
     }
 
     public boolean isWin() {
-        // TODO[Win Condition]: implement full condition:
+        for (Space space : level.spaces().values()) {
+            for (int y = 0; y < space.height(); y++) {
+                for (int x = 0; x < space.width(); x++) {
+                    if (space.isStorage(x, y)) {
+                        Position pos = new Position(space.id(), x, y);
+                        if (findBoxAt(pos) == null) {
+                            return false;   // 存在未被箱子占据的存储点
+                        }
+                    }
+                }
+            }
+        }
+        // done TODO[Win Condition]: implement full condition:
         // - all required storage positions occupied
         // - player reaches checkpoint
-        return false;
+        Space playerSpace = level.getSpace(player.spaceId);
+        return playerSpace.isCheckpoint(player.x, player.y);
     }
 
     public List<String> movableBoxesInCurrentSpace() {
+        List<String> result = new ArrayList<>();
+        String currentSpaceId = player.spaceId;
+
+        // 遍历所有箱子
+        for (Map.Entry<String, Position> entry : boxPositions.entrySet()) {
+            String boxId = entry.getKey();
+            Position boxPos = entry.getValue();
+
+            // 只处理与玩家处于同一个空间的箱子
+            if (!boxPos.spaceId.equals(currentSpaceId)) {
+                continue;
+            }
+
+            boolean canMoveInAnyDirection = false;
+            // 尝试上下左右四个方向
+            for (Direction dir : Direction.values()) {
+                Position checkPos = boxPos.move(dir);
+
+                // 如果前方连续有箱子，顺着链条找到末尾后的一格
+                while (findBoxAt(checkPos) != null) {
+                    checkPos = checkPos.move(dir);
+                }
+
+                // 检查链条末尾的空间是否可达（在范围内且不是墙）
+                Space space = level.getSpace(checkPos.spaceId);
+                if (space.inBounds(checkPos.x, checkPos.y) && !space.isWall(checkPos.x, checkPos.y)) {
+                    canMoveInAnyDirection = true;
+                    break;
+                }
+            }
+
+            if (canMoveInAnyDirection) {
+                result.add(boxId); // 只要有一个方向推得动，就标记为可移动
+            }
+        }
+        return result;
         // TODO[UI Hint]: return movable box IDs for highlight.
-        return Collections.emptyList();
     }
 
     public String historyAsString() {
